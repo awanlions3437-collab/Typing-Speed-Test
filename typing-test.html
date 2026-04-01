@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Speed Test</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+body {
+  margin: 0;
+  font-family: 'Roboto', sans-serif;
+  background: linear-gradient(135deg, #1e3c72, #2a5298);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+
+header {
+  font-size: 2.5em;
+  font-weight: 700;
+  margin: 40px 0 20px 0;
+  text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+}
+
+.container {
+  background: rgba(255,255,255,0.95);
+  color: #000;
+  padding: 40px 30px;
+  border-radius: 20px;
+  max-width: 700px;
+  width: 90%;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  text-align: center;
+}
+
+#textDisplay {
+  font-size: 1.3em;
+  margin-bottom: 20px;
+  padding: 20px;
+  border-radius: 15px;
+  background: #f0f0f0;
+  min-height: 120px;
+  line-height: 1.6;
+}
+
+#inputBox {
+  width: 100%;
+  padding: 15px;
+  font-size: 1.2em;
+  border-radius: 12px;
+  border: 1px solid #ccc;
+  outline: none;
+  margin-bottom: 20px;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-around;
+  font-size: 1.2em;
+  margin-bottom: 20px;
+}
+
+.progress-container {
+  background: #ddd;
+  border-radius: 12px;
+  overflow: hidden;
+  height: 20px;
+  margin-bottom: 20px;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #1e90ff, #00bfff);
+  transition: width 0.3s;
+}
+
+.levels {
+  margin-bottom: 20px;
+}
+
+.levels button {
+  margin: 0 5px;
+  background: #00bfff;
+  border: none;
+  color: #fff;
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.levels button.active {
+  background: #1e90ff;
+}
+
+button#startBtn {
+  background: linear-gradient(90deg, #1e90ff, #00bfff);
+  color: #fff;
+  border: none;
+  padding: 15px 35px;
+  font-size: 1.1em;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+button#startBtn:hover {
+  background: linear-gradient(90deg, #0d6efd, #1e90ff);
+}
+
+.highscore {
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+@media(max-width: 600px){
+  header { font-size: 2em; }
+  #textDisplay { font-size: 1.1em; padding: 15px; }
+  #inputBox { font-size: 1em; padding: 12px; }
+  button#startBtn { padding: 12px 25px; font-size: 1em; }
+}
+</style>
+</head>
+<body>
+
+<header>Typing Speed Test</header>
+
+<div class="container">
+  <div class="levels">
+    <button class="levelBtn active" data-level="easy">Easy</button>
+    <button class="levelBtn" data-level="medium">Medium</button>
+    <button class="levelBtn" data-level="hard">Hard</button>
+  </div>
+
+  <div id="textDisplay">Select a difficulty and click "Start Test" to begin!</div>
+  <input type="text" id="inputBox" placeholder="Start typing here..." disabled />
+  
+  <div class="stats">
+    <span id="wpm">WPM: 0</span>
+    <span id="accuracy">Accuracy: 0%</span>
+    <span id="timer">Time: 60s</span>
+  </div>
+
+  <div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <button id="startBtn">Start Test</button>
+  <div class="highscore" id="highScore">High Score: 0 WPM</div>
+</div>
+
+<script>
+const textSamples = {
+  easy: [
+    "Practice makes perfect, keep typing to improve your speed.",
+    "The quick brown fox jumps over the lazy dog.",
+    "Typing tests help you get faster and more accurate."
+  ],
+  medium: [
+    "Consistency and focus are key to typing faster and efficiently.",
+    "Advanced typing requires both speed and accuracy in practice.",
+    "Learning to type efficiently saves time and boosts productivity."
+  ],
+  hard: [
+    "Efficiently mastering the keyboard requires perseverance, patience, and continual practice.",
+    "Typing skill enhances productivity, but it demands diligent focus and practice.",
+    "Complex sentences challenge both speed and accuracy in typing tests."
+  ]
+};
+
+let currentText = "";
+let startTime, interval, timeLeft;
+let currentLevel = "easy";
+const maxTime = 60;
+
+const textDisplay = document.getElementById('textDisplay');
+const inputBox = document.getElementById('inputBox');
+const wpmDisplay = document.getElementById('wpm');
+const accuracyDisplay = document.getElementById('accuracy');
+const timerDisplay = document.getElementById('timer');
+const progressBar = document.getElementById('progressBar');
+const startBtn = document.getElementById('startBtn');
+const levelBtns = document.querySelectorAll('.levelBtn');
+const highScoreDisplay = document.getElementById('highScore');
+
+// Load High Score
+let highScore = localStorage.getItem('typingHighScore') || 0;
+highScoreDisplay.textContent = High Score: ${highScore} WPM;
+
+// Level buttons
+levelBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    levelBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLevel = btn.dataset.level;
+  });
+});
+
+startBtn.addEventListener('click', () => {
+  currentText = textSamples[currentLevel][Math.floor(Math.random() * textSamples[currentLevel].length)];
+  textDisplay.textContent = currentText;
+  inputBox.value = '';
+  inputBox.disabled = false;
+  inputBox.focus();
+
+  timeLeft = maxTime;
+  timerDisplay.textContent = Time: ${timeLeft}s;
+  progressBar.style.width = '0%';
+
+  if(interval) clearInterval(interval);
+  interval = setInterval(updateStats, 1000);
+});
+
+function updateStats() {
+  const typed = inputBox.value;
+
+  // Timer countdown
+  timeLeft--;
+  if(timeLeft < 0) timeLeft = 0;
+  timerDisplay.textContent = Time: ${timeLeft}s;
+
+  // WPM calculation
+  const wordsTyped = typed.trim().split(/\s+/).length;
+  const timeElapsed = ((maxTime - timeLeft) / 60) || 1;
+  const wpm = Math.round(wordsTyped / timeElapsed);
+
+  // Accuracy
+  let correctChars = 0;
+  for(let i=0; i<typed.length; i++){
+    if(typed[i] === currentText[i]) correctChars++;
+  }
+  const accuracy = typed.length ? Math.round((correctChars / typed.length) * 100) : 0;
+
+  // Update display
+  wpmDisplay.textContent = WPM: ${wpm};
+  accuracyDisplay.textContent = Accuracy: ${accuracy}%;
+  const progress = Math.min((typed.length / currentText.length) * 100, 100);
+  progressBar.style.width = progress + '%';
+
+  // End test
+  if(timeLeft === 0 || typed === currentText){
+    clearInterval(interval);
+    inputBox.disabled = true;
+    alert(Test Complete!\nWPM: ${wpm}\nAccuracy: ${accuracy}%);
+
+    // Update high score
+    if(wpm > highScore){
+      highScore = wpm;
+      localStorage.setItem('typingHighScore', highScore);
+      highScoreDisplay.textContent = High Score: ${highScore} WPM;
+    }
+  }
+}
+</script>
+
+</body>
+</html>
